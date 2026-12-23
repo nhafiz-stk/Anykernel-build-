@@ -19,11 +19,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             bc bison build-essential ccache curl flex git gnupg gperf \
-            libssl-dev libelf-dev lz4 lzop zip zlib1g-dev python3 unzip
+            libssl-dev libelf-dev lz4 lzop zip zlib1g-dev python3 unzip \
+            libtinfo6 libncurses6 \
+            binutils-aarch64-linux-gnu binutils-arm-linux-gnueabi
 
       - name: Fix libtinfo5 for Proton Clang on Ubuntu 24.04
         run: |
-          sudo apt-get install -y libtinfo6 libncurses6
           sudo ln -sf /usr/lib/x86_64-linux-gnu/libtinfo.so.6 /usr/lib/x86_64-linux-gnu/libtinfo.so.5
           sudo ln -sf /usr/lib/x86_64-linux-gnu/libncurses.so.6 /usr/lib/x86_64-linux-gnu/libncurses.so.5
 
@@ -37,33 +38,54 @@ jobs:
 
       - name: Enable KSU and KPROBES in defconfig
         run: |
-          sh scripts/config --file arch/arm64/configs/rolex_defconfig -e KPROBES -e KPROBE_EVENTS -e KSU -e KSU_KPROBE_HOOKS
+          DEFCONFIG=arch/arm64/configs/rolex_defconfig
+          sed -i '/^CONFIG_KSU/d; /^# CONFIG_KSU is not set/d' "$DEFCONFIG"
+          sed -i '/^CONFIG_KPROBES/d; /^# CONFIG_KPROBES is not set/d' "$DEFCONFIG"
+          sed -i '/^CONFIG_KPROBE_EVENTS/d; /^# CONFIG_KPROBE_EVENTS is not set/d' "$DEFCONFIG"
+          sed -i '/^CONFIG_KSU_KPROBE_HOOKS/d; /^# CONFIG_KSU_KPROBE_HOOKS is not set/d' "$DEFCONFIG"
+          {
+            echo "CONFIG_KSU=y"
+            echo "CONFIG_KPROBES=y"
+            echo "CONFIG_KPROBE_EVENTS=y"
+            echo "CONFIG_KSU_KPROBE_HOOKS=y"
+          } >> "$DEFCONFIG"
 
       - name: Build kernel
         run: |
-          export PATH="$PWD/proton-clang/bin:/usr/bin:/bin"
+          export PATH="/usr/bin:/bin:$PWD/proton-clang/bin"
+          export ARCH=arm64
+          export SUBARCH=arm64
+          export CC="$PWD/proton-clang/bin/clang"
+          export LD="$PWD/proton-clang/bin/ld.lld"
+          export AR="$PWD/proton-clang/bin/llvm-ar"
+          export NM="$PWD/proton-clang/bin/llvm-nm"
+          export OBJCOPY="$PWD/proton-clang/bin/llvm-objcopy"
+          export OBJDUMP="$PWD/proton-clang/bin/llvm-objdump"
+          export STRIP="$PWD/proton-clang/bin/llvm-strip"
+          export READELF="$PWD/proton-clang/bin/llvm-readelf"
+          export HOSTCC="/usr/bin/gcc"
+          export HOSTCXX="/usr/bin/g++"
+          export HOSTLD="/usr/bin/ld"
+          export HOSTAR="/usr/bin/ar"
+          export CLANG_TRIPLE=aarch64-linux-gnu-
+          export CROSS_COMPILE=aarch64-linux-gnu-
+          export CROSS_COMPILE_ARM32=arm-linux-gnueabi-
           mkdir -p out
           make O=out ARCH=arm64 \
-            CC=clang \
-            LD=ld.lld \
-            REALHOSTCC=/usr/bin/gcc \
-            REALHOSTLD=/usr/bin/ld \
-            HOSTCC=/usr/bin/gcc \
-            HOSTLD=/usr/bin/ld \
-            CLANG_TRIPLE=aarch64-linux-gnu- \
-            CROSS_COMPILE=aarch64-linux-gnu- \
-            CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
+            CC="$CC" LD="$LD" AR="$AR" NM="$NM" \
+            OBJCOPY="$OBJCOPY" OBJDUMP="$OBJDUMP" STRIP="$STRIP" READELF="$READELF" \
+            HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" HOSTLD="$HOSTLD" HOSTAR="$HOSTAR" \
+            CLANG_TRIPLE="$CLANG_TRIPLE" \
+            CROSS_COMPILE="$CROSS_COMPILE" \
+            CROSS_COMPILE_ARM32="$CROSS_COMPILE_ARM32" \
             rolex_defconfig
           make O=out ARCH=arm64 \
-            CC=clang \
-            LD=ld.lld \
-            REALHOSTCC=/usr/bin/gcc \
-            REALHOSTLD=/usr/bin/ld \
-            HOSTCC=/usr/bin/gcc \
-            HOSTLD=/usr/bin/ld \
-            CLANG_TRIPLE=aarch64-linux-gnu- \
-            CROSS_COMPILE=aarch64-linux-gnu- \
-            CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
+            CC="$CC" LD="$LD" AR="$AR" NM="$NM" \
+            OBJCOPY="$OBJCOPY" OBJDUMP="$OBJDUMP" STRIP="$STRIP" READELF="$READELF" \
+            HOSTCC="$HOSTCC" HOSTCXX="$HOSTCXX" HOSTLD="$HOSTLD" HOSTAR="$HOSTAR" \
+            CLANG_TRIPLE="$CLANG_TRIPLE" \
+            CROSS_COMPILE="$CROSS_COMPILE" \
+            CROSS_COMPILE_ARM32="$CROSS_COMPILE_ARM32" \
             -j"$(nproc)" Image.gz-dtb
 
       - name: Pack AnyKernel3
@@ -71,8 +93,9 @@ jobs:
           git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git anykernel
           cp out/arch/arm64/boot/Image.gz-dtb anykernel/
           cd anykernel
-          sed -i 's/^device.name1=.*/device.name1=riva/' anykernel.sh
-          sed -i 's/^device.name2=.*/device.name2=rolex/' anykernel.sh
+          sed -i 's/^device.name1=.*/device.name1=riva/' anykernel.sh || true
+          sed -i 's/^device.name2=.*/device.name2=rolex/' anykernel.sh || true
+          sed -i 's/^do.devicecheck=.*/do.devicecheck=0/' anykernel.sh || true
           zip -r9 ../kernel-riva-ksu.zip *
 
       - name: Upload artifact

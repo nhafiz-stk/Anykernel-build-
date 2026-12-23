@@ -1,0 +1,71 @@
+name: Build Triton-Storm 4.9 riva + KSU-Next
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout kernel source
+        uses: actions/checkout@v4
+        with:
+          repository: Thagoo/platform_kernel_xiaomi_msm8917
+          ref: tr-4.9-rova
+          submodules: recursive
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            bc bison build-essential ccache curl flex git gnupg gperf \
+            libssl-dev libelf-dev lz4 lzop zip zlib1g-dev python3 unzip
+
+      - name: Install libtinfo5 for Proton Clang
+        run: |
+          wget -q http://archive.ubuntu.com/ubuntu/pool/universe/n/ncurses/libtinfo5_6.3-2ubuntu0.1_amd64.deb
+          sudo dpkg -i libtinfo5_6.3-2ubuntu0.1_amd64.deb
+
+      - name: Clone Proton Clang
+        run: |
+          git clone --depth=1 --branch 20201215 https://github.com/kdrag0n/proton-clang.git proton-clang
+
+      - name: Apply KernelSU-Next
+        run: |
+          curl -LSsf "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s next
+
+      - name: Enable KSU and KPROBES in defconfig
+        run: |
+          sh scripts/config --file arch/arm64/configs/rolex_defconfig -e KPROBES -e KSU
+
+      - name: Build kernel
+        run: |
+          export PATH="$PWD/proton-clang/bin:$PATH"
+          mkdir -p out
+          make O=out ARCH=arm64 \
+            CC=clang \
+            CLANG_TRIPLE=aarch64-linux-gnu- \
+            CROSS_COMPILE=aarch64-linux-gnu- \
+            CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
+            rolex_defconfig
+          make O=out ARCH=arm64 \
+            CC=clang \
+            CLANG_TRIPLE=aarch64-linux-gnu- \
+            CROSS_COMPILE=aarch64-linux-gnu- \
+            CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
+            -j"$(nproc)" Image.gz-dtb
+
+      - name: Pack AnyKernel3
+        run: |
+          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git anykernel
+          cp out/arch/arm64/boot/Image.gz-dtb anykernel/
+          cd anykernel
+          sed -i 's/^device.name1=.*/device.name1=riva/' anykernel.sh
+          sed -i 's/^device.name2=.*/device.name2=rolex/' anykernel.sh
+          zip -r9 ../kernel-riva-ksu.zip *
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kernel-riva-ksu
+          path: kernel-riva-ksu.zip

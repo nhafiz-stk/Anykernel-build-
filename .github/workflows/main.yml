@@ -29,15 +29,16 @@ jobs:
 
       - name: Clone Proton Clang
         run: |
-          git clone --depth=1 --branch 20201215 https://github.com/kdrag0n/proton-clang.git proton-clang
+          # Gunakan branch master (default) karena tag 20201215 sudah tidak ada
+          git clone --depth=1 https://github.com/kdrag0n/proton-clang.git proton-clang
 
-      - name: Apply KernelSU-Next
+      - name: Apply KernelSU-Next (legacy for non-GKI)
         run: |
-          curl -LSsf "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s next
+          curl -LSsf "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s legacy
 
       - name: Enable KSU and KPROBES in defconfig
         run: |
-          sh scripts/config --file arch/arm64/configs/rolex_defconfig -e KPROBES -e KSU
+          sh scripts/config --file arch/arm64/configs/rolex_defconfig -e KPROBES -e KPROBE_EVENTS -e KSU -e KSU_KPROBE_HOOKS
 
       - name: Build kernel
         run: |
@@ -58,7 +59,7 @@ jobs:
 
       - name: Pack AnyKernel3
         run: |
-          git clone --depth=1 https://github.com/osm0s/AnyKernel3.git anykernel
+          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git anykernel
           cp out/arch/arm64/boot/Image.gz-dtb anykernel/
           cd anykernel
           sed -i 's/^device.name1=.*/device.name1=riva/' anykernel.sh

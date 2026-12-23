@@ -39,15 +39,22 @@ jobs:
       - name: Enable KSU and KPROBES in defconfig
         run: |
           DEFCONFIG=arch/arm64/configs/rolex_defconfig
+
           sed -i '/^CONFIG_KSU/d; /^# CONFIG_KSU is not set/d' "$DEFCONFIG"
           sed -i '/^CONFIG_KPROBES/d; /^# CONFIG_KPROBES is not set/d' "$DEFCONFIG"
           sed -i '/^CONFIG_KPROBE_EVENTS/d; /^# CONFIG_KPROBE_EVENTS is not set/d' "$DEFCONFIG"
           sed -i '/^CONFIG_KSU_KPROBE_HOOKS/d; /^# CONFIG_KSU_KPROBE_HOOKS is not set/d' "$DEFCONFIG"
+
+          sed -i '/^CONFIG_LTO_CLANG/d; /^# CONFIG_LTO_CLANG is not set/d' "$DEFCONFIG"
+          sed -i '/^CONFIG_DEBUG_INFO/d; /^# CONFIG_DEBUG_INFO is not set/d' "$DEFCONFIG"
+
           {
             echo "CONFIG_KSU=y"
             echo "CONFIG_KPROBES=y"
             echo "CONFIG_KPROBE_EVENTS=y"
             echo "CONFIG_KSU_KPROBE_HOOKS=y"
+            echo "# CONFIG_LTO_CLANG is not set"
+            echo "# CONFIG_DEBUG_INFO is not set"
           } >> "$DEFCONFIG"
 
       - name: Build kernel

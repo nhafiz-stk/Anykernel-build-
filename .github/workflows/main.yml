@@ -63,8 +63,8 @@ jobs:
           export OBJDUMP="$PWD/proton-clang/bin/llvm-objdump"
           export STRIP="$PWD/proton-clang/bin/llvm-strip"
           export READELF="$PWD/proton-clang/bin/llvm-readelf"
-          export HOSTCC="/usr/bin/gcc"
-          export HOSTCXX="/usr/bin/g++"
+          export HOSTCC="/usr/bin/gcc -B/usr/bin"
+          export HOSTCXX="/usr/bin/g++ -B/usr/bin"
           export HOSTLD="/usr/bin/ld"
           export HOSTAR="/usr/bin/ar"
           export CLANG_TRIPLE=aarch64-linux-gnu-

@@ -41,14 +41,15 @@ jobs:
 
       - name: Build kernel
         run: |
-          export PATH="$PWD/proton-clang/bin:$PATH"
+          export PATH="$PWD/proton-clang/bin:/usr/bin:/bin"
           mkdir -p out
           make O=out ARCH=arm64 \
             CC=clang \
             LD=ld.lld \
-            HOSTCC=gcc \
-            HOSTCXX=g++ \
-            HOSTLD=ld \
+            REALHOSTCC=/usr/bin/gcc \
+            REALHOSTLD=/usr/bin/ld \
+            HOSTCC=/usr/bin/gcc \
+            HOSTLD=/usr/bin/ld \
             CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE=aarch64-linux-gnu- \
             CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
@@ -56,9 +57,10 @@ jobs:
           make O=out ARCH=arm64 \
             CC=clang \
             LD=ld.lld \
-            HOSTCC=gcc \
-            HOSTCXX=g++ \
-            HOSTLD=ld \
+            REALHOSTCC=/usr/bin/gcc \
+            REALHOSTLD=/usr/bin/ld \
+            HOSTCC=/usr/bin/gcc \
+            HOSTLD=/usr/bin/ld \
             CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE=aarch64-linux-gnu- \
             CROSS_COMPILE_ARM32=arm-linux-gnueabi- \

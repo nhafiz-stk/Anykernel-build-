@@ -29,7 +29,6 @@ jobs:
 
       - name: Clone Proton Clang
         run: |
-          # Gunakan branch master (default) karena tag 20201215 sudah tidak ada
           git clone --depth=1 https://github.com/kdrag0n/proton-clang.git proton-clang
 
       - name: Apply KernelSU-Next (legacy for non-GKI)
@@ -46,12 +45,20 @@ jobs:
           mkdir -p out
           make O=out ARCH=arm64 \
             CC=clang \
+            LD=ld.lld \
+            HOSTCC=gcc \
+            HOSTCXX=g++ \
+            HOSTLD=ld \
             CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE=aarch64-linux-gnu- \
             CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
             rolex_defconfig
           make O=out ARCH=arm64 \
             CC=clang \
+            LD=ld.lld \
+            HOSTCC=gcc \
+            HOSTCXX=g++ \
+            HOSTLD=ld \
             CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE=aarch64-linux-gnu- \
             CROSS_COMPILE_ARM32=arm-linux-gnueabi- \

@@ -21,10 +21,11 @@ jobs:
             bc bison build-essential ccache curl flex git gnupg gperf \
             libssl-dev libelf-dev lz4 lzop zip zlib1g-dev python3 unzip
 
-      - name: Install libtinfo5 for Proton Clang
+      - name: Fix libtinfo5 for Proton Clang on Ubuntu 24.04
         run: |
-          wget -q http://archive.ubuntu.com/ubuntu/pool/universe/n/ncurses/libtinfo5_6.3-2ubuntu0.1_amd64.deb
-          sudo dpkg -i libtinfo5_6.3-2ubuntu0.1_amd64.deb
+          sudo apt-get install -y libtinfo6 libncurses6
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libtinfo.so.6 /usr/lib/x86_64-linux-gnu/libtinfo.so.5
+          sudo ln -sf /usr/lib/x86_64-linux-gnu/libncurses.so.6 /usr/lib/x86_64-linux-gnu/libncurses.so.5
 
       - name: Clone Proton Clang
         run: |
@@ -57,7 +58,7 @@ jobs:
 
       - name: Pack AnyKernel3
         run: |
-          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git anykernel
+          git clone --depth=1 https://github.com/osm0s/AnyKernel3.git anykernel
           cp out/arch/arm64/boot/Image.gz-dtb anykernel/
           cd anykernel
           sed -i 's/^device.name1=.*/device.name1=riva/' anykernel.sh
